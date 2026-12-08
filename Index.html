@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<style>
+:root{--ink:#14233b;--blue:#1f4e8c;--line:#c9d3e3;--bg:#eef2f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,sans-serif}
+header{background:var(--ink);color:#fff;padding:18px;border-bottom:5px solid #e0a526;text-align:center}
+h1{font:700 21px Georgia,serif;margin:0}
+main{max-width:760px;margin:auto;padding:14px}
+section,fieldset{background:#fff;border:1px solid var(--line);border-radius:6px;padding:16px;margin:0 0 14px}
+legend{font-weight:700;color:var(--blue);background:#fff;padding:0 6px}
+label{display:block;margin:8px 0 3px}
+select,input[type=text],input[type=url],textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:4px;font:inherit}
+.opt{display:flex;gap:8px;align-items:flex-start}
+button{background:var(--blue);color:#fff;border:0;border-radius:4px;padding:10px 20px;font:inherit;cursor:pointer;margin-top:10px}
+button:disabled{opacity:.5}
+table{width:100%;border-collapse:collapse}
+td,th{border:1px solid var(--line);padding:6px 9px;text-align:left;overflow-wrap:anywhere}
+th{width:38%;background:#f4f6fb}
+#msg{color:#a4161a;font-weight:700}
+.hide{display:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+.sign{display:flex;justify-content:space-between;margin-top:70px;gap:12px}
+@media print{header{color:#000;background:#fff}.noprint{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+<header><h1>MM Engineering College, Mullana: CSE Department</h1>Winter Vacation NOC Form, December 2026</header>
+<main>
+<section id="find">
+  <label for="sid">Staff ID (Employee Code)</label>
+  <select id="sid"><option value="">Loading IDs...</option></select>
+  <div id="m4" class="hide"><label for="last4">Last 4 digits of registered mobile</label><input type="text" id="last4" maxlength="4"></div>
+  <button id="go">Show my details</button>
+</section>
+<section id="info" class="hide"><table id="tbl"></table></section>
+
+<form id="f" class="hide">
+  <fieldset><legend>Scopus-indexed papers (both required)</legend>
+    <label>Paper 1: DOI or link</label><input type="text" name="paper1" placeholder="10.1000/xyz123" required>
+    <label>Paper 2: DOI or link</label><input type="text" name="paper2" placeholder="https://doi.org/..." required>
+  </fieldset>
+  <fieldset><legend>Extra responsibilities</legend>
+    <label>List your responsibilities</label><textarea name="resp" rows="3"></textarea>
+    <label class="opt"><input type="radio" name="respStatus" value="Completed" required>All completed</label>
+    <label class="opt"><input type="radio" name="respStatus" value="Not Completed">Not completed</label>
+    <label class="opt"><input type="radio" name="respStatus" value="No Responsibility">I have no extra responsibility</label>
+    <label>Remarks / handover arrangement</label><textarea name="respRemarks" rows="2"></textarea>
+  </fieldset>
+  <fieldset><legend>Examination / invigilation duty</legend>
+    <label class="opt"><input type="checkbox" name="slot1">Duty during Slot 1 (10 to 19 Dec 2026)</label>
+    <label class="opt"><input type="checkbox" name="slot2">Duty during Slot 2 (21 to 30 Dec 2026)</label>
+    <label class="opt"><input type="checkbox" name="noDuty">No examination duty in either slot</label>
+    <label>Duty dates, shift and remarks</label><textarea name="dutyDetails" rows="2"></textarea>
+    <small>Leave is not allotted for a slot in which you have examination duty.</small>
+  </fieldset>
+  <fieldset><legend>Answer sheet evaluation (Examination Department)</legend>
+    <label class="opt"><input type="radio" name="evaluation" value="Done" required>Evaluation done</label>
+    <label class="opt"><input type="radio" name="evaluation" value="Not Done">Not done (leave may be held)</label>
+    <label class="opt"><input type="radio" name="evaluation" value="No Sheets Allotted">No answer sheets allotted to me</label>
+    <label>Remarks (subject, pending count, expected date)</label><textarea name="evalRemarks" rows="2"></textarea>
+  </fieldset>
+  <label class="opt"><input type="checkbox" name="declare" required>I declare that the above information is true and correct.</label>
+  <button id="send">Submit form</button>
+</form>
+<p id="msg" role="alert"></p>
+
+<section id="done" class="hide">
+  <h2>No Objection Certificate: Winter Vacation</h2>
+  <table id="noc"></table>
+  <div class="sign"><span>Faculty signature</span><span>HOD signature</span><span>Principal signature</span></div>
+  <button class="noprint" onclick="window.print()">Print my NOC</button>
+</section>
+</main>
+<script>
+// Copy deterrents. Typing and pasting inside form fields still work.
+const inField = e => e.target.matches && e.target.matches('input,textarea');
+['contextmenu', 'copy', 'cut', 'dragstart', 'selectstart'].forEach(type =>
+  document.addEventListener(type, e => { if (!inField(e)) e.preventDefault(); }));
+document.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (k === 'f12' || (mod && (k === 'u' || k === 's')) ||
+      (mod && (e.shiftKey || e.altKey) && ['i', 'j', 'c'].includes(k))) e.preventDefault();
+});
+
+const $ = id => document.getElementById(id);
+let fac, last4 = '';
+const show = (id, on) => $(id).classList.toggle('hide', !on);
+const fail = e => { $('msg').textContent = e.message; $('go').disabled = $('send').disabled = false; };
+function fill(table, rows) {
+  table.textContent = '';
+  rows.forEach(r => {
+    const tr = table.insertRow(), th = document.createElement('th');
+    th.textContent = r[0]; tr.appendChild(th);
+    tr.insertCell().textContent = r[1];
+  });
+}
+const details = () => [['Staff ID', fac.id], ['Name', fac.name], ['Designation', fac.designation], ['Mobile', fac.mobile],
+  ['Email', fac.email], ['Date of joining', fac.doj], ['Vacation eligibility', fac.eligibility], ['Vacation slot', fac.slot]];
+
+google.script.run.withSuccessHandler(x => show('m4', x)).needsMobile();
+
+function loadIds() {
+  google.script.run.withFailureHandler(fail).withSuccessHandler(ids => {
+    $('sid').options.length = 0;
+    $('sid').add(new Option(ids.length ? 'Select your Staff ID' : 'All forms submitted', ''));
+    ids.forEach(id => $('sid').add(new Option(id, id)));
+  }).getPendingIds();
+}
+loadIds();
+
+$('go').onclick = () => {
+  if (!$('sid').value) { $('msg').textContent = 'Select your Staff ID.'; return; }
+  $('msg').textContent = ''; $('go').disabled = true;
+  show('info', false); show('f', false); show('done', false); $('f').reset();
+  last4 = $('last4').value;
+  google.script.run.withFailureHandler(fail).withSuccessHandler(d => {
+    fac = d; $('go').disabled = false;
+    fill($('tbl'), details());
+    show('info', true); show('f', true);
+  }).getFaculty($('sid').value, last4);
+};
+$('sid').onchange = () => { show('info', false); show('f', false); };
+
+$('f').onsubmit = e => {
+  e.preventDefault();
+  const d = { id: fac.id, last4: last4 };
+  Array.from($('f').elements).forEach(el => {
+    if (!el.name) return;
+    if (el.type === 'checkbox') d[el.name] = el.checked;
+    else if (el.type !== 'radio' || el.checked) d[el.name] = el.value;
+  });
+  $('msg').textContent = ''; $('send').disabled = true;
+  google.script.run.withFailureHandler(fail).withSuccessHandler(r => {
+    $('send').disabled = false;
+    fill($('noc'), details().concat([['Paper 1', d.paper1], ['Paper 2', d.paper2],
+      ['Responsibilities', (d.resp || 'None') + ' (' + d.respStatus + ')'], ['Exam duty', r.duty],
+      ['Evaluation', d.evaluation], ['Clearance status', r.status], ['Submitted on', r.date]]));
+    ['find', 'info', 'f'].forEach(i => show(i, false));
+    show('done', true);
+    $('msg').textContent = r.emailed ? 'Saved. A confirmation was sent to ' + fac.email + '.'
+      : 'Saved, but the email could not be sent. Please inform the department.';
+  }).submitForm(d);
+};
+</script>
+</body>
+</html>
